@@ -26,7 +26,7 @@ import {
   useMarketplaceFeed,
 } from "@/features/marketplace/use-marketplace";
 
-import { AccountModal } from "./account-modal";
+import { AccountModal, DEMO_MARKETPLACE_USER } from "./account-modal";
 import { ListingCard } from "./listing-card";
 import { ListingDetailModal } from "./listing-detail-modal";
 import { MarketplaceHeader } from "./marketplace-header";
@@ -47,6 +47,10 @@ export function MarketplaceShell({
   const [category, setCategory] = useState<Category>("all");
   const [sellOpen, setSellOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState<"signin" | "signup">(
+    "signin",
+  );
+  const [previewUser, setPreviewUser] = useState<MarketplaceUser | null>(null);
   const [published, setPublished] = useState(false);
   const [selectedListing, setSelectedListing] = useState<FeedListing | null>(
     null,
@@ -77,6 +81,19 @@ export function MarketplaceShell({
     setSelectedListing(null);
   }, []);
 
+  const openAccount = (
+    mode: "signin" | "signup" = "signin",
+    nextPreviewUser: MarketplaceUser | null = null,
+  ) => {
+    setAccountMode(mode);
+    setPreviewUser(nextPreviewUser);
+    setAccountOpen(true);
+  };
+
+  const handleSell = () => {
+    setSellOpen(true);
+  };
+
   return (
     <div className="app-shell">
       <MarketplaceSidebar
@@ -84,7 +101,9 @@ export function MarketplaceShell({
         authPending={auth.authPending}
         category={category}
         onCategoryChange={setCategory}
-        onAccount={() => setAccountOpen(true)}
+        onAccount={() =>
+          openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
+        }
       />
 
       <div className="main-panel">
@@ -94,8 +113,10 @@ export function MarketplaceShell({
           authError={auth.authError}
           query={query}
           onQueryChange={setQuery}
-          onSell={() => setSellOpen(true)}
-          onAccount={() => setAccountOpen(true)}
+          onSell={handleSell}
+          onAccount={() =>
+            openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
+          }
         />
 
         <main className="marketplace-main">
@@ -118,7 +139,7 @@ export function MarketplaceShell({
                 <button
                   type="button"
                   className="secondary-action"
-                  onClick={() => setSellOpen(true)}
+                  onClick={handleSell}
                 >
                   Sell from your closet
                 </button>
@@ -239,7 +260,7 @@ export function MarketplaceShell({
                 clearly separate.
               </p>
             </div>
-            <button type="button" onClick={() => setSellOpen(true)}>
+            <button type="button" onClick={handleSell}>
               Start selling
               <ArrowRight size={17} />
             </button>
@@ -259,7 +280,7 @@ export function MarketplaceShell({
         <button
           type="button"
           className="mobile-sell"
-          onClick={() => setSellOpen(true)}
+          onClick={handleSell}
         >
           <Plus size={22} />
           <span>Sell</span>
@@ -270,7 +291,9 @@ export function MarketplaceShell({
         </a>
         <button
           type="button"
-          onClick={() => setAccountOpen(true)}
+          onClick={() =>
+            openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
+          }
         >
           <UserRound size={20} />
           <span>Profile</span>
@@ -279,10 +302,10 @@ export function MarketplaceShell({
 
       {sellOpen && (
         <SellFlow
-          user={auth.user}
+          user={auth.user ?? DEMO_MARKETPLACE_USER}
           onClose={() => setSellOpen(false)}
           onPublished={handlePublished}
-          onSignIn={() => setAccountOpen(true)}
+          onSignIn={() => openAccount("signin", DEMO_MARKETPLACE_USER)}
         />
       )}
 
@@ -291,6 +314,8 @@ export function MarketplaceShell({
           user={auth.user}
           authPending={auth.authPending}
           authError={auth.authError}
+          initialMode={accountMode}
+          previewUser={previewUser}
           onClose={() => setAccountOpen(false)}
           onContinueWithGoogle={() => void auth.continueWithGoogle()}
           onSignOut={() => {
@@ -304,6 +329,14 @@ export function MarketplaceShell({
         <ListingDetailModal
           listing={selectedListing}
           onClose={handleCloseListing}
+          onViewSeller={() =>
+            openAccount("signin", {
+              id: `seller-${selectedListing.id}`,
+              name: selectedListing.sellerName,
+              email: null,
+              avatarUrl: selectedListing.sellerAvatarUrl,
+            })
+          }
         />
       )}
 

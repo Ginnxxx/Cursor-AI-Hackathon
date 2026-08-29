@@ -18,6 +18,7 @@ import { AssessmentReview } from "./assessment-review";
 type ListingDetailModalProps = {
   listing: FeedListing;
   onClose: () => void;
+  onViewSeller: () => void;
 };
 
 function formatLabel(value: string) {
@@ -29,6 +30,7 @@ function formatLabel(value: string) {
 export function ListingDetailModal({
   listing,
   onClose,
+  onViewSeller,
 }: ListingDetailModalProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -115,7 +117,12 @@ export function ListingDetailModal({
               {listing.title}
             </h2>
           </div>
-          <div className="order-3 flex w-full shrink-0 items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-1.5 pr-3 sm:order-none sm:w-auto">
+          <button
+            type="button"
+            onClick={onViewSeller}
+            className="order-3 flex w-full shrink-0 items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-1.5 pr-3 text-left transition hover:border-[var(--green-200)] hover:bg-[var(--green-50)] sm:order-none sm:w-auto"
+            aria-label={`View ${listing.sellerName}'s profile`}
+          >
             <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent-strong)]">
               {listing.sellerAvatarUrl ? (
                 <span
@@ -147,7 +154,7 @@ export function ListingDetailModal({
                 ))}
               </span>
             </div>
-          </div>
+          </button>
           <button
             ref={closeButtonRef}
             type="button"

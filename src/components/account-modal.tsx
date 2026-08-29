@@ -18,6 +18,8 @@ type AccountModalProps = {
   user: MarketplaceUser | null;
   authPending: boolean;
   authError: string | null;
+  initialMode?: "signin" | "signup";
+  previewUser?: MarketplaceUser | null;
   onClose: () => void;
   onContinueWithGoogle: () => void;
   onSignOut: () => void;
@@ -44,15 +46,46 @@ const BUYER_COMMENTS = [
   },
 ];
 
+export const DEMO_MARKETPLACE_USER: MarketplaceUser = {
+  id: "profile-prototype",
+  name: "Maya Chen",
+  email: "maya@example.com",
+  avatarUrl: null,
+};
+
+const PROFILE_POSTS = [
+  {
+    title: "Sage linen camp shirt",
+    condition: "Excellent · 94/100",
+    image:
+      "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=500&q=82",
+  },
+  {
+    title: "Vintage straight-leg denim",
+    condition: "Good · 86/100",
+    image:
+      "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=500&q=82",
+  },
+  {
+    title: "Everyday oxford shirt",
+    condition: "Like new · 97/100",
+    image:
+      "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=500&q=82",
+  },
+];
+
 export function AccountModal({
   user,
   authPending,
   authError,
+  initialMode = "signin",
+  previewUser = null,
   onClose,
   onContinueWithGoogle,
   onSignOut,
 }: AccountModalProps) {
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">(initialMode);
+  const displayUser = user ?? previewUser;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -91,11 +124,12 @@ export function AccountModal({
           <X size={18} />
         </button>
 
-        {user ? (
+        {displayUser ? (
           <ProfileView
-            user={user}
+            user={displayUser}
             authPending={authPending}
-            onSignOut={onSignOut}
+            isPrototype={!user}
+            onSignOut={user ? onSignOut : onClose}
           />
         ) : (
           <div className="grid min-h-[520px] md:grid-cols-[.9fr_1.1fr]">
@@ -201,10 +235,12 @@ export function AccountModal({
 function ProfileView({
   user,
   authPending,
+  isPrototype,
   onSignOut,
 }: {
   user: MarketplaceUser;
   authPending: boolean;
+  isPrototype: boolean;
   onSignOut: () => void;
 }) {
   const initials = user.name
@@ -229,7 +265,7 @@ function ProfileView({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--green-700)]">
-            Seller profile
+            {isPrototype ? "Prototype seller profile" : "Seller profile"}
           </p>
           <h2
             id="account-modal-title"
@@ -251,8 +287,12 @@ function ProfileView({
           disabled={authPending}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-white px-4 text-xs font-bold transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] disabled:opacity-50"
         >
-          <LogOut size={15} />
-          {authPending ? "Signing out..." : "Sign out"}
+          {isPrototype ? <X size={15} /> : <LogOut size={15} />}
+          {authPending
+            ? "Please wait..."
+            : isPrototype
+              ? "Close preview"
+              : "Sign out"}
         </button>
       </div>
 
@@ -272,6 +312,44 @@ function ProfileView({
           </div>
         ))}
       </div>
+
+      <section className="mt-6">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--green-700)]">
+              Seller closet
+            </p>
+            <h3 className="mt-1 font-[var(--font-display)] text-xl font-bold tracking-[-0.035em]">
+              Posts by {user.name.split(" ")[0]}
+            </h3>
+          </div>
+          <span className="text-xs font-semibold text-[var(--muted)]">
+            {PROFILE_POSTS.length} active
+          </span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {PROFILE_POSTS.map((post) => (
+            <article
+              key={post.title}
+              className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white"
+            >
+              <div
+                role="img"
+                aria-label={post.title}
+                className="aspect-[4/3] bg-[var(--surface-soft)] bg-cover bg-center"
+                style={{ backgroundImage: `url("${post.image}")` }}
+              />
+              <div className="p-3">
+                <h4 className="truncate text-xs font-bold">{post.title}</h4>
+                <p className="mt-1 text-[10px] text-[var(--green-700)]">
+                  {post.condition}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <section className="mt-6">
         <div className="flex items-end justify-between gap-3">
