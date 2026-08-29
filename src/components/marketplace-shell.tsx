@@ -1,12 +1,18 @@
 "use client";
 
 import {
-  ArrowDown,
+  ArrowRight,
+  Camera,
   Check,
-  Leaf,
+  Compass,
+  Heart,
+  Home,
+  Plus,
   RefreshCw,
   ShieldCheck,
+  Shirt,
   Sparkles,
+  UserRound,
   X,
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -20,9 +26,11 @@ import {
   useMarketplaceFeed,
 } from "@/features/marketplace/use-marketplace";
 
+import { AccountModal } from "./account-modal";
 import { ListingCard } from "./listing-card";
 import { ListingDetailModal } from "./listing-detail-modal";
 import { MarketplaceHeader } from "./marketplace-header";
+import { MarketplaceSidebar } from "./marketplace-sidebar";
 import { SellFlow } from "./sell-flow";
 
 type Category = "all" | "shirt" | "pants";
@@ -38,6 +46,7 @@ export function MarketplaceShell({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const [sellOpen, setSellOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [published, setPublished] = useState(false);
   const [selectedListing, setSelectedListing] = useState<FeedListing | null>(
     null,
@@ -69,250 +78,225 @@ export function MarketplaceShell({
   }, []);
 
   return (
-    <div id="top" className="min-h-dvh bg-[var(--canvas)]">
-      <MarketplaceHeader
+    <div className="app-shell">
+      <MarketplaceSidebar
         user={auth.user}
         authPending={auth.authPending}
-        authError={auth.authError}
-        query={query}
-        onQueryChange={setQuery}
-        onSell={() => setSellOpen(true)}
-        onSignIn={() => void auth.continueWithGoogle()}
-        onSignOut={() => void auth.logOut()}
+        category={category}
+        onCategoryChange={setCategory}
+        onAccount={() => setAccountOpen(true)}
       />
 
-      <main>
-        <section className="relative overflow-hidden border-b border-[var(--border)]">
-          <div className="pointer-events-none absolute -right-40 -top-56 size-[620px] rounded-full bg-[radial-gradient(circle,var(--accent-soft),transparent_68%)]" />
-          <div className="mx-auto grid max-w-[1480px] gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_.95fr] lg:items-end lg:px-8 lg:py-24">
-            <div className="relative max-w-3xl">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold shadow-sm">
-                <Leaf size={14} className="text-[var(--success)]" />
-                Clothing worth another chapter
+      <div className="main-panel">
+        <MarketplaceHeader
+          user={auth.user}
+          authPending={auth.authPending}
+          authError={auth.authError}
+          query={query}
+          onQueryChange={setQuery}
+          onSell={() => setSellOpen(true)}
+          onAccount={() => setAccountOpen(true)}
+        />
+
+        <main className="marketplace-main">
+          <section className="hero" id="discover">
+            <div className="hero-copy">
+              <span className="eyebrow">
+                <Sparkles size={15} fill="currentColor" />
+                A clearer way to buy pre-loved
+              </span>
+              <h1>Good clothes deserve another story.</h1>
+              <p>
+                Discover shirts and pants with guided-photo checks and
+                transparent, AI-assisted condition notes.
               </p>
-              <h1 className="max-w-3xl text-[clamp(3.2rem,8vw,7.5rem)] font-semibold leading-[0.87] tracking-[-0.075em]">
-                Find the
-                <span className="block font-serif font-normal italic text-[var(--accent)]">
-                  well worn.
-                </span>
-              </h1>
-              <p className="mt-7 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
-                A focused marketplace for pre-loved shirts and pants, with
-                photo-based condition reviews that show their evidence.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href="#feed"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--canvas)] transition hover:-translate-y-0.5"
-                >
+              <div className="hero-actions">
+                <a href="#listings" className="primary-action">
                   Explore the edit
-                  <ArrowDown size={16} />
+                  <ArrowRight size={17} />
                 </a>
                 <button
                   type="button"
+                  className="secondary-action"
                   onClick={() => setSellOpen(true)}
-                  className="inline-flex h-12 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-semibold transition hover:-translate-y-0.5 hover:shadow-sm"
                 >
-                  <Sparkles size={16} className="text-[var(--accent)]" />
-                  List with AI guidance
+                  Sell from your closet
                 </button>
               </div>
-              {!auth.user && (
-                <button
-                  type="button"
-                  onClick={() => void auth.continueWithGoogle()}
-                  disabled={auth.authPending}
-                  className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] disabled:opacity-50 sm:hidden"
-                >
-                  <span className="grid size-5 place-items-center rounded-full border border-[var(--border)] bg-white font-bold text-[#4285f4]">
-                    G
-                  </span>
-                  Continue with Google
-                </button>
-              )}
             </div>
 
-            <div className="relative lg:justify-self-end">
-              <div className="grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-[1.15fr_.85fr]">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-[32px] bg-[#ccbca6]">
-                  <div
-                    role="img"
-                    aria-label="Curated neutral second-hand shirt"
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{
-                      backgroundImage:
-                        'url("https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1100&q=90")',
-                    }}
-                  />
-                  <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-                    Shirts
-                  </span>
-                </div>
-                <div className="flex flex-col gap-3 pt-8 sm:pt-12">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[26px] bg-[#4d4a48]">
-                    <div
-                      role="img"
-                      aria-label="Curated second-hand pants"
-                      className="absolute inset-0 bg-cover bg-center"
-                      style={{
-                        backgroundImage:
-                          'url("https://images.unsplash.com/photo-1506629082955-511b1aa562c8?auto=format&fit=crop&w=900&q=90")',
-                      }}
-                    />
-                  </div>
-                  <div className="rounded-[22px] bg-[var(--accent)] p-4 text-white sm:p-5">
-                    <ShieldCheck size={21} />
-                    <p className="mt-8 text-sm font-semibold leading-5">
-                      Evidence shown.
-                      <br />
-                      Uncertainty included.
-                    </p>
-                  </div>
+            <div
+              className="hero-visual"
+              aria-label="How an AI-assessed listing works"
+            >
+              <div className="hero-photo">
+                <div className="photo-label">
+                  <Camera size={15} />
+                  4 guided photos
                 </div>
               </div>
+              <div className="assessment-card">
+                <span className="assessment-icon">
+                  <ShieldCheck size={19} />
+                </span>
+                <div>
+                  <strong>AI-assessed</strong>
+                  <p>Visible condition checked</p>
+                </div>
+                <span className="assessment-check">
+                  <Check size={14} />
+                </span>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section
-          id="feed"
-          className="mx-auto max-w-[1480px] scroll-mt-24 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
-        >
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--accent)]">
-                Freshly listed
-              </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.055em] sm:text-4xl">
-                The current edit
-              </h2>
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                Only shirts and pants. Nothing outside the wardrobe.
-              </p>
+          <section className="listings-section" id="listings">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">Freshly assessed</span>
+                <h2>Today&apos;s considered picks</h2>
+              </div>
+              <button type="button" onClick={() => setCategory("all")}>
+                View all <ArrowRight size={16} />
+              </button>
             </div>
-            <div className="flex gap-1 rounded-full bg-[var(--surface-soft)] p-1">
+
+            <div
+              className="category-tabs"
+              role="group"
+              aria-label="Filter listings by category"
+            >
               {(["all", "shirt", "pants"] as Category[]).map((item) => (
                 <button
                   key={item}
                   type="button"
+                  className={category === item ? "active" : ""}
+                  aria-pressed={category === item}
                   onClick={() => setCategory(item)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition ${
-                    category === item
-                      ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
-                      : "text-[var(--muted)] hover:text-[var(--ink)]"
-                  }`}
                 >
-                  {item === "all" ? "All pieces" : `${item}s`}
+                  {item === "shirt" && <Shirt size={16} />}
+                  {item === "all" ? "All" : `${item[0].toUpperCase()}${item.slice(1)}s`}
                 </button>
               ))}
             </div>
-          </div>
 
-          {feed.mode !== "live" && (
-            <div
-              className={`mt-8 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-                feed.mode === "sample-setup"
-                  ? "border-[var(--warning-border)] bg-[var(--warning-soft)]"
-                  : "border-[var(--border)] bg-[var(--surface-soft)]"
-              }`}
-            >
-              <div>
-                <p className="text-sm font-semibold">
-                  {feed.mode === "sample-setup"
-                    ? "Preview mode — marketplace setup needed"
-                    : "Live listings are temporarily unavailable"}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-                  {feed.mode === "sample-setup"
-                    ? "These local sample pieces keep the public feed useful. Add the Supabase public configuration to load and publish real listings."
-                    : "We’re showing sample pieces while the listing service reconnects."}
-                </p>
+            {feed.mode !== "live" && (
+              <div className="feed-notice">
+                <div>
+                  <strong>
+                    {feed.mode === "sample-setup"
+                      ? "Preview mode — marketplace setup needed"
+                      : "Live listings are temporarily unavailable"}
+                  </strong>
+                  <span>
+                    {feed.mode === "sample-setup"
+                      ? "Sample pieces are shown until Supabase is configured."
+                      : "Sample pieces are shown while the listing service reconnects."}
+                  </span>
+                </div>
+                <button type="button" onClick={() => void feed.refresh()}>
+                  <RefreshCw size={13} />
+                  Try live feed
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void feed.refresh()}
-                className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold sm:self-auto"
-              >
-                <RefreshCw size={13} />
-                Try live feed
-              </button>
-            </div>
-          )}
+            )}
 
-          {feed.loading && (
-            <div className="mt-8 flex items-center gap-2 text-xs text-[var(--muted)]">
-              <RefreshCw size={13} className="animate-spin" />
-              Checking for fresh listings...
-            </div>
-          )}
+            {feed.loading && (
+              <div className="feed-notice">
+                <span>Checking for fresh listings...</span>
+                <RefreshCw size={14} className="animate-spin" />
+              </div>
+            )}
 
-          {visibleListings.length ? (
-            <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:gap-x-6">
-              {visibleListings.map((listing) => (
-                <ListingCard
-                  key={listing.id}
-                  listing={listing}
-                  onOpen={setSelectedListing}
-                />
-              ))}
+            <div className="listing-grid">
+              {visibleListings.length ? (
+                visibleListings.map((listing) => (
+                  <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    onOpen={setSelectedListing}
+                  />
+                ))
+              ) : (
+                <div className="empty-state">
+                  <strong>No pieces match that search.</strong>
+                  <p>Try another phrase or choose a different category.</p>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="mt-8 rounded-3xl border border-dashed border-[var(--border-strong)] px-5 py-16 text-center">
-              <p className="text-lg font-semibold">No pieces match that edit.</p>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Try a broader search or switch categories.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setCategory("all");
-                }}
-                className="mt-4 text-sm font-semibold underline underline-offset-4"
-              >
-                Clear filters
-              </button>
-            </div>
-          )}
-        </section>
+          </section>
 
-        <section className="mx-4 mb-4 overflow-hidden rounded-[32px] bg-[var(--ink)] text-[var(--canvas)] sm:mx-6 sm:mb-6 lg:mx-8 lg:mb-8">
-          <div className="mx-auto grid max-w-[1400px] gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[1fr_auto] lg:items-center lg:px-14 lg:py-16">
+          <section className="trust-strip" id="how-it-works">
+            <div className="trust-strip-icon">
+              <ShieldCheck size={26} />
+            </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/50">
-                Ready to recirculate?
-              </p>
-              <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-[-0.055em] sm:text-5xl">
-                Four photos. A clearer story.
-              </h2>
-              <p className="mt-4 max-w-xl text-sm leading-6 text-white/60">
-                Our guided flow turns visible evidence into an editable listing
-                while keeping uncertainty out in the open.
+              <span>Designed for honest resale</span>
+              <h2>Evidence over guesswork.</h2>
+              <p>
+                Assessments describe only what is visible in the photos. They
+                are not authenticity certifications, and seller notes remain
+                clearly separate.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSellOpen(true)}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--canvas)] px-6 text-sm font-semibold text-[var(--ink)] transition hover:-translate-y-0.5"
-            >
-              Start a listing
-              <Sparkles size={16} />
+            <button type="button" onClick={() => setSellOpen(true)}>
+              Start selling
+              <ArrowRight size={17} />
             </button>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
+      </div>
 
-      <footer className="mx-auto flex max-w-[1480px] flex-col gap-2 px-4 py-8 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <p>© 2026 Reworn. A clothing-only second-hand marketplace.</p>
-        <p>Visual assessments inform; they do not certify authenticity.</p>
-      </footer>
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <a href="#discover" className="active" aria-current="page">
+          <Home size={20} />
+          <span>Home</span>
+        </a>
+        <a href="#listings">
+          <Compass size={20} />
+          <span>Browse</span>
+        </a>
+        <button
+          type="button"
+          className="mobile-sell"
+          onClick={() => setSellOpen(true)}
+        >
+          <Plus size={22} />
+          <span>Sell</span>
+        </button>
+        <a href="#listings">
+          <Heart size={20} />
+          <span>Saved</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => setAccountOpen(true)}
+        >
+          <UserRound size={20} />
+          <span>Profile</span>
+        </button>
+      </nav>
 
       {sellOpen && (
         <SellFlow
           user={auth.user}
           onClose={() => setSellOpen(false)}
           onPublished={handlePublished}
-          onSignIn={() => void auth.continueWithGoogle()}
+          onSignIn={() => setAccountOpen(true)}
+        />
+      )}
+
+      {accountOpen && (
+        <AccountModal
+          user={auth.user}
+          authPending={auth.authPending}
+          authError={auth.authError}
+          onClose={() => setAccountOpen(false)}
+          onContinueWithGoogle={() => void auth.continueWithGoogle()}
+          onSignOut={() => {
+            void auth.logOut();
+            setAccountOpen(false);
+          }}
         />
       )}
 

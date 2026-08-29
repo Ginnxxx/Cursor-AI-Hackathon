@@ -22,8 +22,10 @@ function label(value: string) {
 
 export function AssessmentReview({
   assessment,
+  compact = false,
 }: {
   assessment: ClothingAssessment;
+  compact?: boolean;
 }) {
   const details = assessment.observedDetails;
   const confidence = Math.round(assessment.confidence.overall * 100);
@@ -66,7 +68,9 @@ export function AssessmentReview({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      {!compact && (
+        <>
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
             <Eye size={15} />
@@ -105,9 +109,9 @@ export function AssessmentReview({
             </div>
           ))}
         </div>
-      </section>
+          </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+          <section className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
             <AlertTriangle size={15} />
@@ -183,9 +187,9 @@ export function AssessmentReview({
             </div>
           )}
         </div>
-      </section>
+          </section>
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4">
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4">
         <div className="flex gap-3">
           <ScanSearch className="mt-0.5 shrink-0 text-[var(--accent)]" size={18} />
           <div>
@@ -202,7 +206,9 @@ export function AssessmentReview({
           {assessment.authenticity.disclaimer} This review describes only
           visible evidence and does not guarantee identity, origin, or value.
         </div>
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }

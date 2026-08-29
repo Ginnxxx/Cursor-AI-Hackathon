@@ -1,7 +1,15 @@
 "use client";
 
-import { ImageOff, Info, ShieldQuestion, Sparkles, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import {
+  ImageOff,
+  MessageCircle,
+  Send,
+  ShieldQuestion,
+  Sparkles,
+  Star,
+  X,
+} from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 import type { FeedListing } from "@/features/marketplace/types";
 
@@ -24,6 +32,20 @@ export function ListingDetailModal({
 }: ListingDetailModalProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [comment, setComment] = useState("");
+  const [comments, setComments] = useState<string[]>([]);
+  const sellerRating = Math.max(
+    1,
+    Math.min(5, Math.round(listing.conditionScore / 20)),
+  );
+
+  function handleCommentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextComment = comment.trim();
+    if (!nextComment) return;
+    setComments((current) => [...current, nextComment]);
+    setComment("");
+  }
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -72,10 +94,9 @@ export function ListingDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="listing-detail-title"
-        aria-describedby="listing-detail-description"
         className="flex max-h-[96dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] bg-[var(--canvas)] shadow-[var(--shadow-lg)] sm:max-h-[92dvh] sm:rounded-[28px]"
       >
-        <header className="flex items-start gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
+        <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:flex-nowrap sm:gap-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
@@ -94,6 +115,39 @@ export function ListingDetailModal({
               {listing.title}
             </h2>
           </div>
+          <div className="order-3 flex w-full shrink-0 items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-1.5 pr-3 sm:order-none sm:w-auto">
+            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent-strong)]">
+              {listing.sellerAvatarUrl ? (
+                <span
+                  role="img"
+                  aria-label={`${listing.sellerName}'s avatar`}
+                  className="size-full bg-cover bg-center"
+                  style={{
+                    backgroundImage: `url("${listing.sellerAvatarUrl}")`,
+                  }}
+                />
+              ) : (
+                listing.sellerName.charAt(0).toUpperCase()
+              )}
+            </span>
+            <div>
+              <p className="max-w-28 truncate text-xs font-semibold">
+                {listing.sellerName}
+              </p>
+              <span
+                className="mt-0.5 flex gap-0.5 text-[#d09a32]"
+                aria-label={`Seller rating ${sellerRating} out of 5`}
+              >
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    size={10}
+                    fill={index < sellerRating ? "currentColor" : "none"}
+                  />
+                ))}
+              </span>
+            </div>
+          </div>
           <button
             ref={closeButtonRef}
             type="button"
@@ -106,7 +160,7 @@ export function ListingDetailModal({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="grid lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+          <div className="grid lg:grid-cols-[minmax(0,.78fr)_minmax(0,1.22fr)]">
             <div className="border-b border-[var(--border)] p-4 sm:p-6 lg:border-b-0 lg:border-r">
               {listing.images.length ? (
                 <div className="grid grid-cols-2 gap-3">
@@ -142,36 +196,6 @@ export function ListingDetailModal({
                 </div>
               )}
 
-              <div className="mt-5">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent-strong)]">
-                    {listing.sellerAvatarUrl ? (
-                      <span
-                        role="img"
-                        aria-label={`${listing.sellerName}'s avatar`}
-                        className="size-full bg-cover bg-center"
-                        style={{
-                          backgroundImage: `url("${listing.sellerAvatarUrl}")`,
-                        }}
-                      />
-                    ) : (
-                      listing.sellerName.charAt(0).toUpperCase()
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                      Seller
-                    </p>
-                    <p className="text-sm font-semibold">{listing.sellerName}</p>
-                  </div>
-                </div>
-                <p
-                  id="listing-detail-description"
-                  className="mt-4 text-sm leading-6 text-[var(--muted)]"
-                >
-                  {listing.description || "The seller did not add a description."}
-                </p>
-              </div>
             </div>
 
             <div className="p-4 sm:p-6">
@@ -198,7 +222,7 @@ export function ListingDetailModal({
                       AI observations and photo evidence
                     </h3>
                   </div>
-                  <AssessmentReview assessment={listing.assessment} />
+                  <AssessmentReview assessment={listing.assessment} compact />
                 </>
               ) : (
                 <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -217,15 +241,50 @@ export function ListingDetailModal({
                 </section>
               )}
 
-              <div className="mt-4 flex gap-2 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4 text-xs leading-5 text-[var(--muted)]">
-                <Info size={16} className="mt-0.5 shrink-0" />
-                <p>
-                  Visual-only assessment; not an authenticity certification.
-                  Findings are limited to what is visible in the supplied
-                  photos and do not guarantee identity, origin, material, or
-                  value.
-                </p>
-              </div>
+              <section className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex items-center gap-2">
+                  <MessageCircle size={17} className="text-[var(--accent)]" />
+                  <h3 className="text-sm font-semibold">Comments</h3>
+                </div>
+
+                {comments.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {comments.map((item, index) => (
+                      <p
+                        key={`${item}-${index}`}
+                        className="rounded-xl bg-[var(--surface-soft)] px-3 py-2 text-xs leading-5 text-[var(--muted)]"
+                      >
+                        {item}
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                <form
+                  className="mt-3 flex flex-col gap-2 sm:flex-row"
+                  onSubmit={handleCommentSubmit}
+                >
+                  <label className="sr-only" htmlFor={`comment-${listing.id}`}>
+                    Add a comment
+                  </label>
+                  <textarea
+                    id={`comment-${listing.id}`}
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    placeholder="Ask the seller or leave a comment..."
+                    rows={2}
+                    className="min-h-12 flex-1 resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!comment.trim()}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--green-900)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--green-700)] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Send size={15} />
+                    Post
+                  </button>
+                </form>
+              </section>
             </div>
           </div>
         </div>
