@@ -2,8 +2,8 @@ import type { ClothingAssessment, GuidedImageKey, Listing } from "@/lib/types";
 
 export type MarketplaceUser = {
   id: string;
-  email: string | null;
   name: string;
+  email: string | null;
   avatarUrl: string | null;
 };
 
@@ -30,7 +30,7 @@ export type FeedListing = {
   isSample?: boolean;
 };
 
-export type FeedMode = "live" | "sample-setup" | "sample-unavailable";
+export type FeedMode = "local" | "samples";
 
 export type GuidedFiles = Record<GuidedImageKey, File | null>;
 export type GuidedPreviews = Record<GuidedImageKey, string | null>;
@@ -40,4 +40,5 @@ export type SellStep = "photos" | "review" | "listing";
 export type SellDraft = {
   assessment: ClothingAssessment | null;
   listing: Listing;
+  sellerName: string;
 };

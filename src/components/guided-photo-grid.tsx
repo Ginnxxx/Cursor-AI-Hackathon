@@ -1,8 +1,6 @@
 import { Camera, Check, RefreshCw } from "lucide-react";
 
-import {
-  GUIDED_UPLOADS,
-} from "@/features/marketplace/use-sell-flow";
+import { GUIDED_UPLOADS } from "@/features/marketplace/config";
 import type {
   GuidedFiles,
   GuidedPreviews,

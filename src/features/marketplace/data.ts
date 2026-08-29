@@ -1,11 +1,8 @@
 import {
   AnalyzeResponseSchema,
   ClothingAssessmentSchema,
-  GuidedImageKeySchema,
-  ListingSchema,
   type ClothingAssessment,
   type GuidedImageKey,
-  type Listing,
 } from "@/lib/types";
 
 import type { FeedListing, GuidedFiles } from "./types";
@@ -98,7 +95,7 @@ const SAMPLE_LINEN_ASSESSMENT = ClothingAssessmentSchema.parse({
     description: "Relaxed linen shirt with a soft, lived-in finish.",
   },
   provider: {
-    name: "gemini",
+    name: "openrouter",
     model: "sample-visual-review",
   },
   authenticity: {
@@ -181,7 +178,7 @@ const SAMPLE_DENIM_ASSESSMENT = ClothingAssessmentSchema.parse({
     description: "Mid-wash denim with a classic straight silhouette.",
   },
   provider: {
-    name: "gemini",
+    name: "openrouter",
     model: "sample-visual-review",
   },
   authenticity: {
@@ -297,116 +294,6 @@ function errorMessage(payload: unknown, fallback: string): string {
     : fallback;
 }
 
-function normalizeConditionGrade(
-  value: unknown,
-): FeedListing["conditionGrade"] {
-  return value === "like_new" ||
-    value === "excellent" ||
-    value === "good" ||
-    value === "fair" ||
-    value === "poor"
-    ? value
-    : "good";
-}
-
-function normalizeListing(value: unknown): FeedListing | null {
-  const item = asRecord(value);
-  if (!item || typeof item.id !== "string" || typeof item.title !== "string") {
-    return null;
-  }
-
-  const rawProfiles = Array.isArray(item.profiles)
-    ? item.profiles[0]
-    : item.profiles;
-  const profile = asRecord(rawProfiles);
-  const rawAssessment = Array.isArray(item.ai_assessments)
-    ? item.ai_assessments[0]
-    : item.ai_assessments;
-  const assessmentRow = asRecord(rawAssessment);
-  const assessmentResult = ClothingAssessmentSchema.safeParse(
-    assessmentRow?.payload,
-  );
-  const assessment = assessmentResult.success
-    ? assessmentResult.data
-    : undefined;
-  const images = Array.isArray(item.listing_images)
-    ? item.listing_images
-        .map(asRecord)
-        .filter((image): image is Record<string, unknown> => Boolean(image))
-        .sort(
-          (a, b) =>
-            (typeof a.sort_order === "number" ? a.sort_order : 99) -
-            (typeof b.sort_order === "number" ? b.sort_order : 99),
-        )
-        .flatMap((image) => {
-          const kind = GuidedImageKeySchema.safeParse(image.kind);
-          if (!kind.success || typeof image.public_url !== "string") return [];
-
-          return [
-            {
-              id: typeof image.id === "string" ? image.id : `${item.id}-${kind.data}`,
-              kind: kind.data,
-              url: image.public_url,
-              width: typeof image.width === "number" ? image.width : null,
-              height: typeof image.height === "number" ? image.height : null,
-            },
-          ];
-        })
-    : [];
-
-  return {
-    id: item.id,
-    title: item.title,
-    description:
-      typeof item.description === "string" ? item.description : "",
-    category:
-      item.category === "pants" || assessment?.category === "pants"
-        ? "pants"
-        : "shirt",
-    conditionGrade: normalizeConditionGrade(
-      item.condition_grade ?? assessment?.condition.grade,
-    ),
-    conditionScore:
-      typeof item.condition_score === "number"
-        ? item.condition_score
-        : (assessment?.condition.score ?? 0),
-    publishedAt:
-      typeof item.published_at === "string"
-        ? item.published_at
-        : typeof item.created_at === "string"
-          ? item.created_at
-          : new Date().toISOString(),
-    sellerName:
-      typeof profile?.display_name === "string"
-        ? profile.display_name
-        : "Community seller",
-    sellerAvatarUrl:
-      typeof profile?.avatar_url === "string" ? profile.avatar_url : null,
-    images,
-    assessment,
-  };
-}
-
-export async function fetchListings(): Promise<FeedListing[]> {
-  const response = await fetch("/api/listings?limit=24&offset=0", {
-    cache: "no-store",
-  });
-  const payload: unknown = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new MarketplaceRequestError(
-      errorMessage(payload, "Unable to load the marketplace right now."),
-      response.status,
-    );
-  }
-
-  const body = asRecord(payload);
-  const listings = Array.isArray(body?.listings) ? body.listings : [];
-  return listings
-    .map(normalizeListing)
-    .filter((item): item is FeedListing => item !== null);
-}
-
 function appendImages(formData: FormData, files: GuidedFiles) {
   (Object.keys(files) as GuidedImageKey[]).forEach((key) => {
     const file = files[key];
@@ -442,30 +329,4 @@ export async function analyzeGuidedImages(
   }
 
   return parsed.data.assessment;
-}
-
-export async function publishListing(
-  listing: Listing,
-  assessment: ClothingAssessment,
-  files: GuidedFiles,
-): Promise<void> {
-  const validListing = ListingSchema.parse(listing);
-  const validAssessment = ClothingAssessmentSchema.parse(assessment);
-  const formData = new FormData();
-  formData.append("listing", JSON.stringify(validListing));
-  formData.append("assessment", JSON.stringify(validAssessment));
-  appendImages(formData, files);
-
-  const response = await fetch("/api/listings", {
-    method: "POST",
-    body: formData,
-  });
-  const payload: unknown = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new MarketplaceRequestError(
-      errorMessage(payload, "Your listing could not be published."),
-      response.status,
-    );
-  }
 }

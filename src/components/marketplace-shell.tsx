@@ -8,7 +8,6 @@ import {
   Heart,
   Home,
   Plus,
-  RefreshCw,
   ShieldCheck,
   Shirt,
   Sparkles,
@@ -17,16 +16,10 @@ import {
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
-import type {
-  FeedListing,
-  MarketplaceUser,
-} from "@/features/marketplace/types";
-import {
-  useMarketplaceAuth,
-  useMarketplaceFeed,
-} from "@/features/marketplace/use-marketplace";
+import type { PublishResult } from "@/features/marketplace/local-listings";
+import type { FeedListing } from "@/features/marketplace/types";
+import { useMarketplaceFeed } from "@/features/marketplace/use-marketplace";
 
-import { AccountModal, DEMO_MARKETPLACE_USER } from "./account-modal";
 import { ListingCard } from "./listing-card";
 import { ListingDetailModal } from "./listing-detail-modal";
 import { MarketplaceHeader } from "./marketplace-header";
@@ -35,23 +28,13 @@ import { SellFlow } from "./sell-flow";
 
 type Category = "all" | "shirt" | "pants";
 
-export function MarketplaceShell({
-  initialUser,
-}: {
-  initialUser: MarketplaceUser | null;
-}) {
-  const auth = useMarketplaceAuth(initialUser);
+export function MarketplaceShell() {
   const feed = useMarketplaceFeed();
-  const refreshFeed = feed.refresh;
+  const addListing = feed.addListing;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
   const [sellOpen, setSellOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [accountMode, setAccountMode] = useState<"signin" | "signup">(
-    "signin",
-  );
-  const [previewUser, setPreviewUser] = useState<MarketplaceUser | null>(null);
-  const [published, setPublished] = useState(false);
+  const [published, setPublished] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<FeedListing | null>(
     null,
   );
@@ -70,25 +53,22 @@ export function MarketplaceShell({
     });
   }, [category, feed.listings, query]);
 
-  const handlePublished = useCallback(async () => {
-    await refreshFeed();
+  const handlePublished = useCallback((result: PublishResult) => {
+    addListing(result.listing);
     setSellOpen(false);
-    setPublished(true);
+    setPublished(
+      !result.persisted
+        ? "Published for this tab, but browser storage is unavailable."
+        : result.imageStored
+          ? "Published locally — your piece is now in the edit."
+          : "Published locally. The photo was omitted to fit browser storage.",
+    );
     document.getElementById("feed")?.scrollIntoView({ behavior: "smooth" });
-  }, [refreshFeed]);
+  }, [addListing]);
 
   const handleCloseListing = useCallback(() => {
     setSelectedListing(null);
   }, []);
-
-  const openAccount = (
-    mode: "signin" | "signup" = "signin",
-    nextPreviewUser: MarketplaceUser | null = null,
-  ) => {
-    setAccountMode(mode);
-    setPreviewUser(nextPreviewUser);
-    setAccountOpen(true);
-  };
 
   const handleSell = () => {
     setSellOpen(true);
@@ -97,26 +77,15 @@ export function MarketplaceShell({
   return (
     <div className="app-shell">
       <MarketplaceSidebar
-        user={auth.user}
-        authPending={auth.authPending}
         category={category}
         onCategoryChange={setCategory}
-        onAccount={() =>
-          openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
-        }
       />
 
       <div className="main-panel">
         <MarketplaceHeader
-          user={auth.user}
-          authPending={auth.authPending}
-          authError={auth.authError}
           query={query}
           onQueryChange={setQuery}
           onSell={handleSell}
-          onAccount={() =>
-            openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
-          }
         />
 
         <main className="marketplace-main">
@@ -201,33 +170,20 @@ export function MarketplaceShell({
               ))}
             </div>
 
-            {feed.mode !== "live" && (
-              <div className="feed-notice">
-                <div>
-                  <strong>
-                    {feed.mode === "sample-setup"
-                      ? "Preview mode — marketplace setup needed"
-                      : "Live listings are temporarily unavailable"}
-                  </strong>
-                  <span>
-                    {feed.mode === "sample-setup"
-                      ? "Sample pieces are shown until Supabase is configured."
-                      : "Sample pieces are shown while the listing service reconnects."}
-                  </span>
-                </div>
-                <button type="button" onClick={() => void feed.refresh()}>
-                  <RefreshCw size={13} />
-                  Try live feed
-                </button>
+            <div className="feed-notice">
+              <div>
+                <strong>
+                  {feed.mode === "samples"
+                    ? "Sample feed — ready for your first local listing"
+                    : "Device-local demo listings"}
+                </strong>
+                <span>
+                  Listings are stored only in this browser&apos;s localStorage.
+                  They are not shared with other devices or visitors. Samples
+                  appear whenever this browser has no local listings.
+                </span>
               </div>
-            )}
-
-            {feed.loading && (
-              <div className="feed-notice">
-                <span>Checking for fresh listings...</span>
-                <RefreshCw size={14} className="animate-spin" />
-              </div>
-            )}
+            </div>
 
             <div className="listing-grid">
               {visibleListings.length ? (
@@ -291,9 +247,7 @@ export function MarketplaceShell({
         </a>
         <button
           type="button"
-          onClick={() =>
-            openAccount("signin", auth.user ? null : DEMO_MARKETPLACE_USER)
-          }
+          aria-label="Guest profile"
         >
           <UserRound size={20} />
           <span>Profile</span>
@@ -302,26 +256,8 @@ export function MarketplaceShell({
 
       {sellOpen && (
         <SellFlow
-          user={auth.user ?? DEMO_MARKETPLACE_USER}
           onClose={() => setSellOpen(false)}
           onPublished={handlePublished}
-          onSignIn={() => openAccount("signin", DEMO_MARKETPLACE_USER)}
-        />
-      )}
-
-      {accountOpen && (
-        <AccountModal
-          user={auth.user}
-          authPending={auth.authPending}
-          authError={auth.authError}
-          initialMode={accountMode}
-          previewUser={previewUser}
-          onClose={() => setAccountOpen(false)}
-          onContinueWithGoogle={() => void auth.continueWithGoogle()}
-          onSignOut={() => {
-            void auth.logOut();
-            setAccountOpen(false);
-          }}
         />
       )}
 
@@ -329,14 +265,7 @@ export function MarketplaceShell({
         <ListingDetailModal
           listing={selectedListing}
           onClose={handleCloseListing}
-          onViewSeller={() =>
-            openAccount("signin", {
-              id: `seller-${selectedListing.id}`,
-              name: selectedListing.sellerName,
-              email: null,
-              avatarUrl: selectedListing.sellerAvatarUrl,
-            })
-          }
+          onViewSeller={() => undefined}
         />
       )}
 
@@ -349,11 +278,11 @@ export function MarketplaceShell({
             <Check size={16} />
           </span>
           <span className="flex-1 font-semibold">
-            Published — your piece is now in the edit.
+            {published}
           </span>
           <button
             type="button"
-            onClick={() => setPublished(false)}
+            onClick={() => setPublished(null)}
             className="grid size-8 place-items-center rounded-full hover:bg-white/10"
             aria-label="Dismiss"
           >

@@ -2,20 +2,15 @@ import {
   Compass,
   Heart,
   Home,
-  LogIn,
   Settings,
+  UserRound,
 } from "lucide-react";
-
-import type { MarketplaceUser } from "@/features/marketplace/types";
 
 import { Logo } from "./logo";
 
 type MarketplaceSidebarProps = {
-  user: MarketplaceUser | null;
-  authPending: boolean;
   category: "all" | "shirt" | "pants";
   onCategoryChange: (category: "all" | "shirt" | "pants") => void;
-  onAccount: () => void;
 };
 
 const navigation = [
@@ -25,11 +20,8 @@ const navigation = [
 ];
 
 export function MarketplaceSidebar({
-  user,
-  authPending,
   category,
   onCategoryChange,
-  onAccount,
 }: MarketplaceSidebarProps) {
   return (
     <aside className="sidebar">
@@ -82,12 +74,9 @@ export function MarketplaceSidebar({
           <Settings size={18} />
           Settings
         </button>
-        <button
-          type="button"
-          onClick={onAccount}
-        >
-          <LogIn size={18} />
-          {authPending ? "Please wait..." : user ? "My profile" : "Sign in"}
+        <button type="button" aria-label="Guest profile">
+          <UserRound size={18} />
+          Guest demo
         </button>
       </div>
     </aside>

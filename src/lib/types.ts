@@ -103,7 +103,7 @@ export type ClothingAssessmentContent = z.infer<
 export const ClothingAssessmentSchema = ClothingAssessmentContentSchema.extend({
   provider: z
     .object({
-      name: z.enum(["gemini", "openai"]),
+      name: z.literal("openrouter"),
       model: z.string().trim().min(1).max(120),
     })
     .strict(),

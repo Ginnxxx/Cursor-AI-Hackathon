@@ -4,9 +4,8 @@ import {
   type ClothingAssessmentContent,
 } from "@/lib/types";
 
-import { analyzeWithGemini } from "./gemini";
 import type { GuidedImage } from "./images";
-import { analyzeWithOpenAI } from "./openai";
+import { analyzeWithOpenRouter } from "./openrouter";
 
 export class AnalysisNotConfiguredError extends Error {
   constructor() {
@@ -18,23 +17,22 @@ export class AnalysisNotConfiguredError extends Error {
 }
 
 export class AnalysisProviderError extends Error {
-  readonly providerErrors: unknown[];
+  readonly cause: unknown;
 
-  constructor(providerErrors: unknown[]) {
-    super("All configured AI providers failed to analyze the images.");
+  constructor(cause: unknown) {
+    super("OpenRouter could not analyze the images.");
     this.name = "AnalysisProviderError";
-    this.providerErrors = providerErrors;
+    this.cause = cause;
   }
 }
 
 function normalizeAssessment(
   content: ClothingAssessmentContent,
-  provider: "gemini" | "openai",
   model: string,
 ): ClothingAssessment {
   return ClothingAssessmentSchema.parse({
     ...content,
-    provider: { name: provider, model },
+    provider: { name: "openrouter", model },
     authenticity: {
       status: "not_assessed",
       disclaimer:
@@ -46,34 +44,18 @@ function normalizeAssessment(
 export async function analyzeClothingImages(
   images: GuidedImage[],
 ): Promise<ClothingAssessment> {
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-  const openAiApiKey = process.env.OPENAI_API_KEY?.trim();
+  const openRouterApiKey = process.env.OPENROUTER_API_KEY?.trim();
 
-  if (!geminiApiKey && !openAiApiKey) {
+  if (!openRouterApiKey) {
     throw new AnalysisNotConfiguredError();
   }
 
-  const providerErrors: unknown[] = [];
-
-  if (geminiApiKey) {
-    try {
-      const result = await analyzeWithGemini(images, geminiApiKey);
-      return normalizeAssessment(result.content, "gemini", result.model);
-    } catch (error) {
-      providerErrors.push(error);
-    }
+  try {
+    const result = await analyzeWithOpenRouter(images, openRouterApiKey);
+    return normalizeAssessment(result.content, result.model);
+  } catch (error) {
+    throw new AnalysisProviderError(error);
   }
-
-  if (openAiApiKey) {
-    try {
-      const result = await analyzeWithOpenAI(images, openAiApiKey);
-      return normalizeAssessment(result.content, "openai", result.model);
-    } catch (error) {
-      providerErrors.push(error);
-    }
-  }
-
-  throw new AnalysisProviderError(providerErrors);
 }
 
 export type { GuidedImage } from "./images";

@@ -241,7 +241,7 @@ export async function POST(request: Request) {
       return errorResponse(
         503,
         "AI_NOT_CONFIGURED",
-        "Image analysis is not configured. Set GEMINI_API_KEY or OPENAI_API_KEY.",
+        "Image analysis is not configured. Set OPENROUTER_API_KEY.",
       );
     }
 
@@ -249,7 +249,7 @@ export async function POST(request: Request) {
       return errorResponse(
         502,
         "ANALYSIS_FAILED",
-        "The configured AI providers could not analyze these images. Try again or retake clearer photos.",
+        "The free vision model could not analyze these images. Try again or retake clearer photos.",
       );
     }
 

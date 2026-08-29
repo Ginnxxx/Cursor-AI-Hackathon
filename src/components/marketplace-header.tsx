@@ -8,28 +8,18 @@ import {
   UserRound,
 } from "lucide-react";
 
-import type { MarketplaceUser } from "@/features/marketplace/types";
-
 import { Logo } from "./logo";
 
 type MarketplaceHeaderProps = {
-  user: MarketplaceUser | null;
-  authPending: boolean;
-  authError: string | null;
   query: string;
   onQueryChange: (value: string) => void;
   onSell: () => void;
-  onAccount: () => void;
 };
 
 export function MarketplaceHeader({
-  user,
-  authPending,
-  authError,
   query,
   onQueryChange,
   onSell,
-  onAccount,
 }: MarketplaceHeaderProps) {
   return (
     <header className="marketplace-header">
@@ -62,26 +52,10 @@ export function MarketplaceHeader({
       <button
         type="button"
         className="account-button"
-        onClick={onAccount}
-        aria-label={
-          authPending
-            ? "Authentication in progress"
-            : user
-              ? `Open ${user.name}'s profile`
-              : "Open sign in"
-        }
-        title={user ? `Open ${user.name}'s profile` : "Sign in or create account"}
-        style={
-          user?.avatarUrl
-            ? {
-                backgroundImage: `url("${user.avatarUrl}")`,
-                backgroundPosition: "center",
-                backgroundSize: "cover",
-              }
-            : undefined
-        }
+        aria-label="Guest profile"
+        title="Guest demo"
       >
-        {!user?.avatarUrl && <UserRound size={19} />}
+        <UserRound size={19} />
       </button>
       <button
         type="button"
@@ -91,10 +65,6 @@ export function MarketplaceHeader({
         <Plus size={18} />
         Sell an item
       </button>
-
-      {authError && (
-        <p className="auth-error">{authError}</p>
-      )}
     </header>
   );
 }

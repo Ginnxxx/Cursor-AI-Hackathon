@@ -10,17 +10,15 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 
+import type { PublishResult } from "@/features/marketplace/local-listings";
 import { useSellFlow } from "@/features/marketplace/use-sell-flow";
-import type { MarketplaceUser } from "@/features/marketplace/types";
 
 import { AssessmentReview } from "./assessment-review";
 import { GuidedPhotoGrid } from "./guided-photo-grid";
 
 type SellFlowProps = {
-  user: MarketplaceUser | null;
   onClose: () => void;
-  onPublished: () => Promise<void>;
-  onSignIn: () => void;
+  onPublished: (result: PublishResult) => Promise<void> | void;
 };
 
 const STEPS = [
@@ -30,10 +28,8 @@ const STEPS = [
 ] as const;
 
 export function SellFlow({
-  user,
   onClose,
   onPublished,
-  onSignIn,
 }: SellFlowProps) {
   const flow = useSellFlow(onPublished);
   const stepIndex = STEPS.findIndex((item) => item.id === flow.step);
@@ -173,6 +169,26 @@ export function SellFlow({
 
               <div className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
                 <label className="block">
+                  <span className="text-sm font-semibold">
+                    Seller display name
+                  </span>
+                  <input
+                    value={flow.draft.sellerName}
+                    onChange={(event) =>
+                      flow.updateSellerName(event.target.value)
+                    }
+                    required
+                    maxLength={60}
+                    autoComplete="name"
+                    placeholder="How buyers should see you"
+                    className="mt-2 h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--canvas)] px-4 text-sm outline-none transition focus:border-[var(--ink)]"
+                  />
+                  <span className="mt-1.5 block text-xs text-[var(--muted)]">
+                    Guest seller — no account is created.
+                  </span>
+                </label>
+
+                <label className="block">
                   <span className="flex justify-between text-sm font-semibold">
                     Title
                     <span className="text-xs font-normal text-[var(--muted)]">
@@ -220,17 +236,6 @@ export function SellFlow({
                 </div>
               </div>
 
-              {!user && (
-                <div className="mt-4 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-soft)] p-4">
-                  <p className="text-sm font-semibold">
-                    Sign in to publish this listing
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-                    Google sign-in redirects away from this page, so you may
-                    need to reselect your photos when you return.
-                  </p>
-                </div>
-              )}
             </div>
           )}
 
@@ -289,31 +294,19 @@ export function SellFlow({
                 <ArrowRight size={16} />
               </button>
             )}
-            {flow.step === "listing" &&
-              (user ? (
-                <button
-                  type="button"
-                  onClick={() => void flow.submit()}
-                  disabled={busy}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-6 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[var(--accent-strong)] disabled:translate-y-0 disabled:opacity-60"
-                >
-                  {flow.publishing && (
-                    <LoaderCircle className="animate-spin" size={17} />
-                  )}
-                  {flow.publishing ? "Publishing..." : "Publish listing"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--canvas)]"
-                >
-                  <span className="grid size-5 place-items-center rounded-full bg-white font-bold text-[#4285f4]">
-                    G
-                  </span>
-                  Continue with Google
-                </button>
-              ))}
+            {flow.step === "listing" && (
+              <button
+                type="button"
+                onClick={() => void flow.submit()}
+                disabled={busy || !flow.draft.sellerName.trim()}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-6 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[var(--accent-strong)] disabled:translate-y-0 disabled:opacity-60"
+              >
+                {flow.publishing && (
+                  <LoaderCircle className="animate-spin" size={17} />
+                )}
+                {flow.publishing ? "Publishing..." : "Publish locally"}
+              </button>
+            )}
           </div>
         </footer>
       </section>

@@ -11,8 +11,8 @@ import {
 import {
   analyzeGuidedImages,
   MarketplaceRequestError,
-  publishListing,
 } from "./data";
+import { publishLocalListing, type PublishResult } from "./local-listings";
 import type {
   GuidedFiles,
   GuidedPreviews,
@@ -37,36 +37,10 @@ const EMPTY_PREVIEWS: GuidedPreviews = {
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export const GUIDED_UPLOADS: Array<{
-  key: GuidedImageKey;
-  label: string;
-  instruction: string;
-}> = [
-  {
-    key: "front",
-    label: "Front",
-    instruction: "Lay flat or hang straight in even light.",
-  },
-  {
-    key: "back",
-    label: "Back",
-    instruction: "Capture the whole garment edge to edge.",
-  },
-  {
-    key: "label",
-    label: "Label",
-    instruction: "Make brand, size and material text readable.",
-  },
-  {
-    key: "detail",
-    label: "Detail",
-    instruction: "Show wear, texture, or the most notable feature.",
-  },
-];
-
 const EMPTY_DRAFT: SellDraft = {
   assessment: null,
   listing: { title: "", description: "" },
+  sellerName: "",
 };
 
 function errorText(error: unknown, fallback: string) {
@@ -76,7 +50,9 @@ function errorText(error: unknown, fallback: string) {
   return fallback;
 }
 
-export function useSellFlow(onPublished: () => Promise<void> | void) {
+export function useSellFlow(
+  onPublished: (result: PublishResult) => Promise<void> | void,
+) {
   const [step, setStep] = useState<SellStep>("photos");
   const [files, setFiles] = useState<GuidedFiles>(EMPTY_FILES);
   const [previews, setPreviews] =
@@ -134,6 +110,7 @@ export function useSellFlow(onPublished: () => Promise<void> | void) {
       setDraft({
         assessment,
         listing: { ...assessment.listing },
+        sellerName: "",
       });
       setStep("review");
     } catch (requestError) {
@@ -159,6 +136,11 @@ export function useSellFlow(onPublished: () => Promise<void> | void) {
     [],
   );
 
+  const updateSellerName = useCallback((value: string) => {
+    setError(null);
+    setDraft((current) => ({ ...current, sellerName: value }));
+  }, []);
+
   const submit = useCallback(async () => {
     if (!draft.assessment) {
       setError("Analyze your photos before publishing.");
@@ -170,12 +152,27 @@ export function useSellFlow(onPublished: () => Promise<void> | void) {
       setError(parsedListing.error.issues[0]?.message ?? "Check your listing.");
       return;
     }
+    if (!draft.sellerName.trim()) {
+      setError("Enter your display name before publishing.");
+      return;
+    }
+
+    const frontFile = files.front;
+    if (!frontFile) {
+      setError("The front photo is required to publish.");
+      return;
+    }
 
     setPublishing(true);
     setError(null);
     try {
-      await publishListing(parsedListing.data, draft.assessment, files);
-      await onPublished();
+      const result = await publishLocalListing(
+        parsedListing.data,
+        draft.assessment,
+        draft.sellerName,
+        frontFile,
+      );
+      await onPublished(result);
     } catch (requestError) {
       setError(
         errorText(
@@ -214,6 +211,7 @@ export function useSellFlow(onPublished: () => Promise<void> | void) {
     setImage,
     analyze,
     updateListing,
+    updateSellerName,
     submit,
     reset,
   };
